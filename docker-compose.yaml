@@ -1,12 +1,42 @@
-version: "3.9"
 services:
   nh-chatbot:
     build: .
     container_name: nh-chatbot
     ports:
       - "8002:8002"
-      # Add other environment variables as needed
+    env_file:
+      - .env
+    environment:
+      # Google Gemini AI
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      
+      # Google OAuth & Calendar
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - REDIRECT_URI=${REDIRECT_URI}
+      - GOOGLE_ACCESS_TOKEN=${GOOGLE_ACCESS_TOKEN}
+      - GOOGLE_REFRESH_TOKEN=${GOOGLE_REFRESH_TOKEN}
+      
+      # Telegram Integration
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - AGENT_CHAT_ID=${AGENT_CHAT_ID}
+      
+      # Redis Session Storage
+      - REDIS_URL=${REDIS_URL}
+    volumes:
+      # Persist FAQ data across container restarts
+      - ./faqs.csv:/app/faqs.csv
+      - ./services_faq.csv:/app/services_faq.csv
     restart: unless-stopped
-    # user: appuser  # Not needed if set in Dockerfile
-    # volumes:      # Uncomment if you want to mount local files
-    #   - ./faqs.csv:/app/faqs.csv
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - nh-chatbot-network
+
+networks:
+  nh-chatbot-network:
+    driver: bridge
