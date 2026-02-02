@@ -1,0 +1,69 @@
+services:
+  # FastAPI Application
+  nh-chatbot:
+    build: .
+    container_name: nh-chatbot
+    expose:
+      - "8002"
+    env_file:
+      - .env
+    environment:
+      # Google Gemini AI
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      
+      # Google OAuth & Calendar
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - REDIRECT_URI=${REDIRECT_URI}
+      - GOOGLE_ACCESS_TOKEN=${GOOGLE_ACCESS_TOKEN}
+      - GOOGLE_REFRESH_TOKEN=${GOOGLE_REFRESH_TOKEN}
+      
+      # Telegram Integration
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - AGENT_CHAT_ID=${AGENT_CHAT_ID}
+      
+      # Redis Session Storage
+      - REDIS_URL=${REDIS_URL}
+    volumes:
+      # Persist FAQ data across container restarts
+      - ./app/data/faqs.csv:/app/app/data/faqs.csv
+      - ./app/data/services_faq.csv:/app/app/data/services_faq.csv
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - nh-chatbot-network
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: nh-chatbot-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Nginx configuration
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      
+      # SSL certificates (production)
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      
+      # Certbot webroot (for certificate renewal)
+      - ./certbot/www:/var/www/certbot:ro
+      
+      # Logs
+      - ./nginx/logs:/var/log/nginx
+    depends_on:
+      - nh-chatbot
+    restart: unless-stopped
+    networks:
+      - nh-chatbot-network
+
+networks:
+  nh-chatbot-network:
+    driver: bridge

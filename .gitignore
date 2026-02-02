@@ -1,0 +1,25 @@
+
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.db
+*.sqlite3
+*.log
+*.DS_Store
+*.vscode
+*.idea
+*.egg-info
+*.coverage
+*.mypy_cache
+*.pytest_cache
+*.tox
+.env
+
+# Nginx logs
+nginx/logs/
+*.log
+
+# Certbot
+certbot/
+.env
